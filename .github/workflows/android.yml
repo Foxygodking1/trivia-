@@ -4,15 +4,13 @@ name: Crear APK - El Gran Desafio
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Compilar trivia Android
     runs-on: ubuntu-latest
 
     steps:
@@ -25,17 +23,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Extraer proyecto Android
+        run: |
+          unzip -q El_Gran_Desafio_COMPLETO_GITHUB_APK.zip -d proyecto
+          echo "Archivos encontrados:"
+          find proyecto -name settings.gradle -o -name settings.gradle.kts
 
       - name: Compilar APK
-        run: gradle assembleDebug
+        run: |
+          SETTINGS=$(find proyecto -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: No se encontró settings.gradle dentro del ZIP"
+            exit 1
+          fi
+          cd "$(dirname "$SETTINGS")"
+          gradle assembleDebug
 
-      - name: Guardar APK
+      - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: El-Gran-Desafio-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: proyecto/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
